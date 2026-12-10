@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Dict, Any, Optional
@@ -23,11 +24,13 @@ async def get_dashboard_summary(
     if revenue_data is None:
         raise HTTPException(status_code=404, detail="Property not found")
 
-    total_revenue_float = float(revenue_data['total'])
+    # Round the exact Decimal total to cents here and send it as a string,
+    # so no float conversion can shift the value by a cent.
+    total_revenue_float = Decimal(revenue_data['total']).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
     return {
         "property_id": revenue_data['property_id'],
-        "total_revenue": total_revenue_float,
+        "total_revenue": str(total_revenue_float),
         "currency": revenue_data['currency'],
         "reservations_count": revenue_data['count'],
         "month": revenue_data['month'],
